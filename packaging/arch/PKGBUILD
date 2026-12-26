@@ -170,7 +170,7 @@ _package_variant() {
     for f in \
         "third_party/whisper.cpp/LICENSE:whisper.cpp" \
         "third_party/soxr/COPYING.LGPL:soxr" \
-        "first_party/audio_engine/LICENSE:audio_engine" \
+        "first_party/src_AudioEngine/LICENSE:audio_engine" \
         "../src_VkCanvasLbLaw/LICENSE:vk_canvas" \
         "../src_VulkanFontEngine/third_party/freetype/LICENSE.TXT:freetype"
     do
