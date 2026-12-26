@@ -14,7 +14,7 @@
 # Builds the latest pushed main. Commit and push first — a parent commit
 # pointing at unpushed submodule commits fails in prepare().
 #
-# Which variant is which (see WHISPER_ARCH_LEVEL in the root CMakeLists.txt):
+# Which variant is which (see WHISPER_ARCH_LEVEL in src_WhisperUi/CMakeLists.txt):
 #   universal  true x86-64 baseline (SSE2 only) — works on ANY x86-64 CPU
 #   v3         AVX2/BMI2/FMA   (Intel Haswell 2013+, AMD Excavator/Zen 2015+)
 #               — this is what the project has always shipped
@@ -31,7 +31,7 @@
 #
 # NOTE: -march=native is deliberately NOT offered here. It bakes in whatever
 # the BUILD machine supports and SIGILLs on anything older — fine for a local
-# install (scripts/linux/build.sh's interactive menu offers it), never for
+# install (test_WhisperUi/scripts/linux/build.sh's interactive menu offers it), never for
 # something uploaded.
 
 pkgbase=whisper-destilado
@@ -60,11 +60,17 @@ makedepends=('git' 'cmake' 'ninja' 'shader-slang' 'vulkan-headers'
 
 options=('!lto' '!debug')
 
-# src_VkCanvasLbLaw and src_VulkanFontEngine are cloned NEXT TO whisper_player: the app's CMakeLists.txt
-# looks for them there by default (one shared copy of each, T30).
-source=("whisper_player::git+https://github.com/minervarr/src_WhisperUi.git#branch=main"
-        "src_VkCanvasLbLaw::git+https://github.com/minervarr/src_VkCanvasLbLaw.git#branch=main"
-        "src_VulkanFontEngine::git+https://github.com/minervarr/src_VulkanFontEngine.git#branch=main"
+# Layout of the sources (split projects, see doc_WhisperUi):
+#   src_WhisperUi         the essential application; bundles as submodules src_AudioEngine, src_VkCanvasLbLaw
+#                         (which nests src_VulkanFontEngine), whisper.cpp, soxr and the fonts.
+#   test_VkCanvasLbLaw    the Wayland glue (glue/linux) the desktop build links; the app's CMakeLists.txt
+#                         looks for it NEXT TO src_WhisperUi (WHISPER_LINUX_GLUE_DIR).
+#   test_VulkanFontEngine the host tool min_text_size (FONT_ENGINE_TEST_DIR), next to src_WhisperUi too.
+# The directory names below are therefore fixed: they are the defaults of src_WhisperUi/CMakeLists.txt.
+# (test_WhisperUi itself, with the unit tests, is not needed to build the package.)
+source=("src_WhisperUi::git+https://github.com/minervarr/src_WhisperUi.git#branch=main"
+        "test_VkCanvasLbLaw::git+https://github.com/minervarr/test_VkCanvasLbLaw.git#branch=main"
+        "test_VulkanFontEngine::git+https://github.com/minervarr/test_VulkanFontEngine.git#branch=main"
         'whisper-destilado.desktop'
         'whisper-destilado.svg')
 sha256sums=('SKIP'
@@ -76,7 +82,7 @@ sha256sums=('SKIP'
 PKGEXT='.pkg.tar.zst'
 COMPRESSZST=(zstd -c -T0 -3 -)
 
-# variant -> WHISPER_ARCH_LEVEL. Same set scripts/linux/build.sh --share
+# variant -> WHISPER_ARCH_LEVEL. Same set test_WhisperUi/scripts/linux/build.sh --share
 # produces as tarballs, so the two distribution paths stay in step.
 _arch_level() {
     case "$1" in
@@ -91,20 +97,19 @@ _arch_level() {
 _slangc() { command -v slangc || echo /opt/shader-slang/bin/slangc; }
 
 pkgver() {
-    cd "${srcdir}/whisper_player"
+    cd "${srcdir}/src_WhisperUi"
     # No git tags exist; 0.1.0 is a placeholder — bump when one is cut.
     printf "0.1.0.r%s.g%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 prepare() {
-    cd "${srcdir}/whisper_player"
-    # Submodules, up to 3 levels deep (src_VulkanFontEngine -> freetype; the
-    # font engine is its own top-level submodule, not nested in vk_canvas).
+    cd "${srcdir}/src_WhisperUi"
+    # Submodules, several levels deep (first_party/src_VkCanvasLbLaw -> src_VulkanFontEngine -> freetype).
     # Running once for all four variants is the main reason this
     # is a split package rather than four separate makepkg runs.
     git submodule update --init --recursive
-    # The font engine's own submodule (FreeType) lives in the shared checkout beside the app.
-    ( cd "${srcdir}/src_VulkanFontEngine" && git submodule update --init --recursive )
+    # min_text_size (test_VulkanFontEngine) builds against its own FreeType submodule.
+    ( cd "${srcdir}/test_VulkanFontEngine" && git submodule update --init --recursive )
 }
 
 build() {
@@ -115,7 +120,7 @@ build() {
 
         echo "==> Building variant '${_v}' (WHISPER_ARCH_LEVEL=${_level})"
 
-        cmake -S whisper_player -B "build-${_v}" -G Ninja \
+        cmake -S src_WhisperUi -B "build-${_v}" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DVCE_SLANGC="$(_slangc)" \
             "${_arch_arg[@]}"
@@ -166,15 +171,15 @@ _package_variant() {
     # ship with it. Paths tolerate a submodule reorganising its license file.
     local _lic="${pkgdir}/usr/share/licenses/whisper-destilado-${_v}" f _src _name
     install -dm755 "${_lic}"
-    install -Dm644 whisper_player/LICENSE "${_lic}/LICENSE"
+    install -Dm644 src_WhisperUi/LICENSE "${_lic}/LICENSE"
     for f in \
         "third_party/whisper.cpp/LICENSE:whisper.cpp" \
         "third_party/soxr/COPYING.LGPL:soxr" \
         "first_party/src_AudioEngine/LICENSE:audio_engine" \
-        "../src_VkCanvasLbLaw/LICENSE:vk_canvas" \
-        "../src_VulkanFontEngine/third_party/freetype/LICENSE.TXT:freetype"
+        "first_party/src_VkCanvasLbLaw/LICENSE:vk_canvas" \
+        "first_party/src_VkCanvasLbLaw/src_VulkanFontEngine/third_party/freetype/LICENSE.TXT:freetype"
     do
-        _src="whisper_player/${f%%:*}"; _name="${f##*:}"
+        _src="src_WhisperUi/${f%%:*}"; _name="${f##*:}"
         [[ -f "${_src}" ]] && install -Dm644 "${_src}" "${_lic}/LICENSE.${_name}"
     done
 }
