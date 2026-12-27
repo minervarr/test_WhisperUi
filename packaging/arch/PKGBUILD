@@ -61,15 +61,15 @@ makedepends=('git' 'cmake' 'ninja' 'shader-slang' 'vulkan-headers'
 options=('!lto' '!debug')
 
 # Layout of the sources (split projects, see doc_WhisperUi):
-#   src_WhisperUi         the essential application; bundles as submodules src_AudioEngine, src_VkCanvasLbLaw
+#   src_WhisperUi         the essential application; bundles as submodules src_AudioEngine, src_VulkanCanvas
 #                         (which nests src_VulkanFontEngine), whisper.cpp, soxr and the fonts.
-#   test_VkCanvasLbLaw    the Wayland glue (glue/linux) the desktop build links; the app's CMakeLists.txt
+#   test_VulkanCanvas    the Wayland glue (glue/linux) the desktop build links; the app's CMakeLists.txt
 #                         looks for it NEXT TO src_WhisperUi (WHISPER_LINUX_GLUE_DIR).
 #   test_VulkanFontEngine the host tool min_text_size (FONT_ENGINE_TEST_DIR), next to src_WhisperUi too.
 # The directory names below are therefore fixed: they are the defaults of src_WhisperUi/CMakeLists.txt.
 # (test_WhisperUi itself, with the unit tests, is not needed to build the package.)
 source=("src_WhisperUi::git+https://github.com/minervarr/src_WhisperUi.git#branch=main"
-        "test_VkCanvasLbLaw::git+https://github.com/minervarr/test_VkCanvasLbLaw.git#branch=main"
+        "test_VulkanCanvas::git+https://github.com/minervarr/test_VulkanCanvas.git#branch=main"
         "test_VulkanFontEngine::git+https://github.com/minervarr/test_VulkanFontEngine.git#branch=main"
         'whisper-destilado.desktop'
         'whisper-destilado.svg')
@@ -104,7 +104,7 @@ pkgver() {
 
 prepare() {
     cd "${srcdir}/src_WhisperUi"
-    # Submodules, several levels deep (first_party/src_VkCanvasLbLaw -> src_VulkanFontEngine -> freetype).
+    # Submodules, several levels deep (first_party/src_VulkanCanvas -> src_VulkanFontEngine -> freetype).
     # Running once for all four variants is the main reason this
     # is a split package rather than four separate makepkg runs.
     git submodule update --init --recursive
@@ -176,8 +176,8 @@ _package_variant() {
         "third_party/whisper.cpp/LICENSE:whisper.cpp" \
         "third_party/soxr/COPYING.LGPL:soxr" \
         "first_party/src_AudioEngine/LICENSE:audio_engine" \
-        "first_party/src_VkCanvasLbLaw/LICENSE:vk_canvas" \
-        "first_party/src_VkCanvasLbLaw/src_VulkanFontEngine/third_party/freetype/LICENSE.TXT:freetype"
+        "first_party/src_VulkanCanvas/LICENSE:vk_canvas" \
+        "first_party/src_VulkanCanvas/src_VulkanFontEngine/third_party/freetype/LICENSE.TXT:freetype"
     do
         _src="src_WhisperUi/${f%%:*}"; _name="${f##*:}"
         [[ -f "${_src}" ]] && install -Dm644 "${_src}" "${_lic}/LICENSE.${_name}"

@@ -7,8 +7,8 @@
 # Before the first configure, src_WhisperUi needs its submodules and its sibling engines:
 #   git -C ../src_WhisperUi submodule update --init --recursive
 #       (whisper.cpp, soxr, first_party/src_AudioEngine -> + its libusb, assets/fonts)
-#   first_party/src_VkCanvasLbLaw (+ its bundled src_VulkanFontEngine) is a submodule of src_WhisperUi; the Wayland glue
-#       and the capture runner come from the siblings test_VkCanvasLbLaw/glue/linux and test_VkCanvasLbLaw/capture,
+#   first_party/src_VulkanCanvas (+ its bundled src_VulkanFontEngine) is a submodule of src_WhisperUi; the Wayland glue
+#       and the capture runner come from the siblings test_VulkanCanvas/glue/linux and test_VulkanCanvas/capture,
 #       min_text_size from test_VulkanFontEngine (its freetype submodule initialised)
 #       (override with -DVK_CANVAS_DIR= -DFONT_ENGINE_DIR= -DWHISPER_LINUX_GLUE_DIR= -DWUI_CAPTURE_DIR=)
 # No whisper model is needed by the tests (models are never versioned: <exe>/models/, WHISPER_MODEL_PATH
@@ -67,8 +67,8 @@ target_link_libraries(whisper_destilado_cli PRIVATE whisper_core)
 # --- whisper_ui_capture — headless PNG snapshots of every UI state (DEBUG ONLY, Linux) ----------
 # Same as the original: not present in Release builds. Reads the same assets/ dir (shaders + font) as the app.
 if (NOT WIN32 AND CMAKE_BUILD_TYPE STREQUAL "Debug" AND TARGET whisper_gui_lib)
-    # the capture runner is developer tooling of the canvas: it lives in test_VkCanvasLbLaw
-    set(WUI_CAPTURE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test_VkCanvasLbLaw/capture" CACHE PATH "test_VkCanvasLbLaw/capture")
+    # the capture runner is developer tooling of the canvas: it lives in test_VulkanCanvas
+    set(WUI_CAPTURE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../test_VulkanCanvas/capture" CACHE PATH "test_VulkanCanvas/capture")
     add_subdirectory(${WUI_CAPTURE_DIR} vk_canvas_capture)
 
     add_executable(whisper_ui_capture ${WUI_TESTS_DIR}/tools/ui_capture/main.cc)
