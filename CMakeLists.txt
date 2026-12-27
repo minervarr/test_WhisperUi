@@ -39,7 +39,8 @@ endif()
 # and the engines' targets (vk_canvas_*, app_shell*, ae_*, whisper, soxr). Same target names as the original.
 # WHISPER_BUILD_GUI (default ON) is defined by src_WhisperUi: pass -DWHISPER_BUILD_GUI=OFF to build and test
 # only whisper_core (no sibling engines needed).
-add_subdirectory("${WUI_SRC_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/app")
+set(WUI_LINUX_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src_linux_WhisperUi" CACHE PATH "Linux application (src_linux_WhisperUi)")
+add_subdirectory("${WUI_LINUX_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/app")
 set(WUI_TESTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 
 # --- whisper_tests (the only ctest of the original) ----------------------------
